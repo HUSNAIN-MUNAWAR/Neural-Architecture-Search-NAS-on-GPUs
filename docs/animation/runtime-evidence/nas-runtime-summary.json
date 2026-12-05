@@ -6,7 +6,7 @@
     },
     "trace_csv": {
       "path": "docs/animation/runtime-evidence/nas-runtime-trace.csv",
-      "sha256": "c0d1a28f5e51f1a6e21fb8fdbfa1207c400dda4df5b28ae947fe7e6025c8d242"
+      "sha256": "1aa2df6535442fda49ff1f3cff0f16f99e3ea9d0cedcbbff3a7968287c3af800"
     },
     "video": {
       "fps": 20,
@@ -82,7 +82,7 @@
   "python_version": "3.12.10",
   "search": {
     "checkpoint_path": "search_checkpoints/real_runtime/last_search.pt",
-    "checkpoint_sha256": "a0b4689b0b83a13607e7735cd3fca78b02f3f0f198335e759beae14cccf6f998",
+    "checkpoint_sha256": "d8b749da3f45bd0b03bacc9e7e43c6acc74a7183992a923f1f5e2b94b0e1821c",
     "genotype": {
       "normal": [
         [
@@ -169,7 +169,7 @@
       "arch_loss": 2.3427367210388184,
       "epoch": 0.0,
       "learning_rate": 0.01,
-      "seconds": 1.5879807472229004,
+      "seconds": 2.531139612197876,
       "train_acc": 25.0,
       "train_loss": 2.2382328510284424
     }
