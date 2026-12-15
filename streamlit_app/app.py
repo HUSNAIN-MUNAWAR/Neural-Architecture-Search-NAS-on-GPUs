@@ -17,6 +17,15 @@ from streamlit_app.components.monitoring import render_monitoring
 from streamlit_app.components.search_control import render_search_controls
 from streamlit_app.state import get_process_status, init_state
 from utils.gpu_utils import gpu_memory_stats
+from utils.path_utils import resolve_project_output_dir
+
+
+def _safe_artifact_dir(value: str) -> Path | None:
+    """Return a project-local artifact directory, or ``None`` for unsafe input."""
+    try:
+        return resolve_project_output_dir(value, PROJECT_ROOT)
+    except ValueError:
+        return None
 
 
 def _metric_card(label: str, value: str, help_text: str = "") -> None:
@@ -63,7 +72,10 @@ def render_overview() -> None:
 def render_export_deployment() -> None:
     """Render artifact download and deployment guidance."""
     st.subheader("Export / Deployment")
-    output_dir = Path(st.session_state.get("search_output_dir", "search_checkpoints"))
+    output_dir = _safe_artifact_dir(st.session_state.get("search_output_dir", "search_checkpoints"))
+    if output_dir is None:
+        st.error("The current run directory must remain inside the project directory.")
+        return
     st.caption(f"Current run directory: `{output_dir}`")
 
     downloadable = [
@@ -141,11 +153,15 @@ def main() -> None:
         process = st.session_state.get("search_process")
         st.write("**Runtime status**")
         st.info(get_process_status(process))
-        output_dir = st.text_input(
+        raw_output_dir = st.text_input(
             "Current run directory",
             value=st.session_state.get("search_output_dir", "search_checkpoints"),
         )
-        st.session_state["search_output_dir"] = output_dir
+        output_dir = _safe_artifact_dir(raw_output_dir)
+        if output_dir is None:
+            st.error("The current run directory must remain inside the project directory.")
+            output_dir = _safe_artifact_dir("search_checkpoints")
+        st.session_state["search_output_dir"] = str(output_dir)
         st.write("**Device info**")
         if torch.cuda.is_available():
             st.success(f"CUDA available: {torch.cuda.device_count()} GPU(s)")

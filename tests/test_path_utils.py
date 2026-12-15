@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from streamlit_app.app import _safe_artifact_dir
 from utils.path_utils import resolve_project_output_dir
 
 
@@ -26,3 +27,7 @@ def test_output_dir_rejects_symlink_escape(tmp_path):
 
     with pytest.raises(ValueError, match="inside the project"):
         resolve_project_output_dir("linked/results", tmp_path)
+
+
+def test_streamlit_artifact_dir_rejects_escape():
+    assert _safe_artifact_dir("../outside") is None
