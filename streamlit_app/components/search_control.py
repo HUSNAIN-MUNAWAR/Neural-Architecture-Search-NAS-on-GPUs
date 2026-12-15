@@ -13,6 +13,9 @@ import torch
 import yaml
 
 from streamlit_app.state import get_process_status, set_state
+from utils.path_utils import resolve_project_output_dir
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 PRESETS: dict[str, dict[str, object]] = {
     "CPU smoke mode": {
@@ -132,50 +135,53 @@ def render_search_controls() -> None:
         if process is not None and process.poll() is None:
             st.error("A search process is already running. Stop it before starting another run.")
         else:
-            config = {
-                "data_root": data_root,
-                "batch_size": int(batch_size),
-                "val_batch_size": int(val_batch_size),
-                "epochs": int(epochs),
-                "learning_rate": float(learning_rate),
-                "arch_learning_rate": float(arch_learning_rate),
-                "arch_weight_decay": 0.001,
-                "momentum": 0.9,
-                "weight_decay": 0.0003,
-                "unrolled": bool(unrolled),
-                "grad_clip": 5.0,
-                "num_workers": int(num_workers),
-                "save_dir": output_dir,
-                "seed": int(seed),
-                "init_channels": int(init_channels),
-                "layers": int(layers),
-                "num_classes": 10,
-                "amp": bool(amp),
-                "multi_gpu": bool(preset.get("multi_gpu", False)),
-                "distributed": False,
-                "cutout": bool(cutout),
-                "cutout_length": 16,
-                "validation_fraction": 0.5,
-                "log_interval": int(log_interval),
-                "use_synthetic_data": bool(use_synthetic_data),
-                "synthetic_train_size": int(preset.get("synthetic_train_size", 64)),
-                "synthetic_val_size": int(preset.get("synthetic_val_size", 64)),
-                "synthetic_test_size": int(preset.get("synthetic_test_size", 64)),
-                "download_data": True,
-            }
-            config_path = _write_runtime_config(config, "streamlit_runtime/search_config.yaml")
-            command = [sys.executable, "scripts/run_search.py", "--config", config_path]
-            log_file = Path(output_dir) / "streamlit_subprocess.log"
-            log_file.parent.mkdir(parents=True, exist_ok=True)
-            handle = log_file.open("w", encoding="utf-8")
-            proc = subprocess.Popen(
-                command, stdout=handle, stderr=subprocess.STDOUT, cwd=Path(__file__).resolve().parents[2]
-            )
-            set_state("search_process", proc)
-            set_state("search_output_dir", output_dir)
-            set_state("last_config_path", config_path)
-            set_state("last_log_path", str(log_file))
-            st.success(f"Search started with PID {proc.pid}. Logs: {log_file}")
+            try:
+                resolved_output_dir = resolve_project_output_dir(output_dir, PROJECT_ROOT)
+            except ValueError as exc:
+                st.error(str(exc))
+            else:
+                config = {
+                    "data_root": data_root,
+                    "batch_size": int(batch_size),
+                    "val_batch_size": int(val_batch_size),
+                    "epochs": int(epochs),
+                    "learning_rate": float(learning_rate),
+                    "arch_learning_rate": float(arch_learning_rate),
+                    "arch_weight_decay": 0.001,
+                    "momentum": 0.9,
+                    "weight_decay": 0.0003,
+                    "unrolled": bool(unrolled),
+                    "grad_clip": 5.0,
+                    "num_workers": int(num_workers),
+                    "save_dir": str(resolved_output_dir),
+                    "seed": int(seed),
+                    "init_channels": int(init_channels),
+                    "layers": int(layers),
+                    "num_classes": 10,
+                    "amp": bool(amp),
+                    "multi_gpu": bool(preset.get("multi_gpu", False)),
+                    "distributed": False,
+                    "cutout": bool(cutout),
+                    "cutout_length": 16,
+                    "validation_fraction": 0.5,
+                    "log_interval": int(log_interval),
+                    "use_synthetic_data": bool(use_synthetic_data),
+                    "synthetic_train_size": int(preset.get("synthetic_train_size", 64)),
+                    "synthetic_val_size": int(preset.get("synthetic_val_size", 64)),
+                    "synthetic_test_size": int(preset.get("synthetic_test_size", 64)),
+                    "download_data": True,
+                }
+                config_path = _write_runtime_config(config, "streamlit_runtime/search_config.yaml")
+                command = [sys.executable, "scripts/run_search.py", "--config", config_path]
+                log_file = resolved_output_dir / "streamlit_subprocess.log"
+                log_file.parent.mkdir(parents=True, exist_ok=True)
+                handle = log_file.open("w", encoding="utf-8")
+                proc = subprocess.Popen(command, stdout=handle, stderr=subprocess.STDOUT, cwd=PROJECT_ROOT)
+                set_state("search_process", proc)
+                set_state("search_output_dir", str(resolved_output_dir))
+                set_state("last_config_path", config_path)
+                set_state("last_log_path", str(log_file))
+                st.success(f"Search started with PID {proc.pid}. Logs: {log_file}")
 
     process = st.session_state.get("search_process")
     st.write("**Process status:**", get_process_status(process))
