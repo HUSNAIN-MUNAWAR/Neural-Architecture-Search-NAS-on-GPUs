@@ -6,8 +6,12 @@ import json
 from pathlib import Path
 
 import pandas as pd
-import plotly.express as px
 import streamlit as st
+
+try:
+    import plotly.express as px
+except ImportError:  # pragma: no cover - depends on optional local UI packages
+    px = None
 
 
 def _load_jsonl(path: Path) -> pd.DataFrame:
@@ -52,6 +56,9 @@ def _load_tensorboard_scalars(log_dir: Path) -> pd.DataFrame:
 def _plot_metric(dataframe: pd.DataFrame, metric: str) -> None:
     """Plot one metric if available."""
     if metric in dataframe.columns and "epoch" in dataframe.columns:
+        if px is None:
+            st.caption("Plotly is unavailable; showing the metrics table without charts.")
+            return
         fig = px.line(dataframe, x="epoch", y=metric, markers=True, title=metric.replace("_", " ").title())
         st.plotly_chart(fig, use_container_width=True)
 
@@ -91,8 +98,11 @@ def render_monitoring(output_dir: str) -> None:
         )
         if selected_tags:
             subset = tb_df[tb_df["tag"].isin(selected_tags)]
-            fig = px.line(subset, x="step", y="value", color="tag", title="TensorBoard Scalars")
-            st.plotly_chart(fig, use_container_width=True)
+            if px is None:
+                st.caption("Plotly is unavailable; showing TensorBoard scalar data without charts.")
+            else:
+                fig = px.line(subset, x="step", y="value", color="tag", title="TensorBoard Scalars")
+                st.plotly_chart(fig, use_container_width=True)
 
     log_candidates = [run_dir / "streamlit_subprocess.log", run_dir / "search.log"]
     for log_path in log_candidates:
